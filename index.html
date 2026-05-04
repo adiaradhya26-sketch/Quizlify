@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quizlify — Knowledge is Power</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #FFD700;
+  --gold-dim: #ccaa00;
+  --gold-glow: rgba(255,215,0,0.15);
+  --bg: #000000;
+  --bg2: #080808;
+  --bg3: #0f0f0f;
+  --bg4: #161616;
+  --border: #1f1f1f;
+  --border2: #2a2a2a;
+  --text: #f0f0f0;
+  --text2: #999;
+  --text3: #555;
+  --green: #22c55e;
+  --red: #ef4444;
+  --font: 'Space Grotesk', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body { background:var(--bg); color:var(--text); font-family:var(--font); min-height:100vh; overflow-x:hidden; }
+
+/* ---- SCROLLBAR ---- */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:#000; }
+::-webkit-scrollbar-thumb { background:#333; border-radius:4px; }
+
+/* ---- GATE ---- */
+#gate {
+  position:fixed; inset:0; z-index:9999;
+  background:#000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:2rem;
+}
+.gate-logo {
+  font-size:clamp(2.5rem,8vw,5rem);
+  font-weight:800;
+  color:var(--gold);
+  letter-spacing:4px;
+  margin-bottom:.25rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.7} }
+.gate-tagline { color:var(--text3); font-size:.9rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:3rem; font-family:var(--mono); }
+.gate-box {
+  background:var(--bg3);
+  border:1px solid var(--border2);
+  border-radius:16px;
+  padding:2.5rem 2rem;
+  width:100%;
+  max-width:400px;
+  text-align:center;
+}
+.gate-box label { display:block; font-size:.8rem; letter-spacing:2px; text-transform:uppercase; color:var(--text3); margin-bottom:1rem; font-family:var(--mono); }
+.gate-input {
+  width:100%;
+  background:#000;
+  border:1.5px solid var(--border2);
+  color:var(--gold);
+  padding:1rem 1.5rem;
+  border-radius:10px;
+  font-size:1.2rem;
+  text-align:center;
+  letter-spacing:4px;
+  font-family:var(--mono);
+  outline:none;
+  margin-bottom:1rem;
+  transition:.2s;
+}
+.gate-input:focus { border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-glow); }
+.gate-btn {
+  width:100%;
+  background:var(--gold);
+  color:#000;
+  border:none;
+  padding:1rem;
+  border-radius:10px;
+  font-size:1rem;
+  font-weight:800;
+  letter-spacing:2px;
+  cursor:pointer;
+  font-family:var(--font);
+  transition:.15s;
+  text-transform:uppercase;
+}
+.gate-btn:hover { background:#ffc800; transform:translateY(-1px); }
+.gate-btn:active { transform:translateY(0); }
+.gate-err { color:var(--red); font-size:.85rem; margin-top:.75rem; min-height:1.2rem; font-family:var(--mono); }
+.gate-credit { position:absolute; bottom:1.5rem; color:var(--text3); font-size:.75rem; font-family:var(--mono); }
+
+/* ---- NAV ---- */
+nav {
+  position:sticky; top:0; z-index:100;
+  background:rgba(0,0,0,0.92);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center;
+  padding:0 1.5rem;
+  height:58px;
+  gap:.25rem;
+}
+.nav-logo { font-size:1.3rem; font-weight:800; color:var(--gold); letter-spacing:1px; margin-right:auto; }
+.nav-logo span { font-size:1.1rem; }
+.nb {
+  background:transparent;
+  border:none;
+  color:var(--text2);
+  padding:.45rem .9rem;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:.85rem;
+  font-family:var(--font);
+  font-weight:500;
+  transition:.15s;
+  white-space:nowrap;
+}
+.nb:hover { color:var(--gold); background:var(--bg3); }
+.nb.active { color:var(--gold); background:var(--bg4); }
+.lemon-pill {
+  display:flex; align-items:center; gap:.35rem;
+  background:var(--bg4);
+  border:1px solid #333300;
+  padding:.3rem .85rem;
+  border-radius:20px;
+  font-size:.85rem;
+  color:var(--gold);
+  font-weight:700;
+  font-family:var(--mono);
+  margin-left:.5rem;
+  white-space:nowrap;
+}
+
+/* ---- APP ---- */
+#app { display:none; }
+.page { display:none; max-width:900px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+.page.active { display:block; }
+
+/* ---- SECTION TITLE ---- */
+.sec-title {
+  font-size:.75rem;
+  font-weight:700;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin:2.5rem 0 1.25rem;
+  display:flex; align-items:center; gap:.75rem;
+  font-family:var(--mono);
+}
+.sec-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ---- HOME ---- */
+.hero {
+  text-align:center;
+  padding:2.5rem 0 2rem;
+  position:relative;
+}
+.hero::before {
+  content:'';
+  position:absolute;
+  top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  width:300px; height:300px;
+  background:radial-gradient(circle, rgba(255,215,0,.06) 0%, transparent 70%);
+  pointer-events:none;
+}
+.hero-emoji { font-size:4rem; display:block; margin-bottom:.5rem; }
+.hero-num {
+  font-size:clamp(3rem,10vw,5rem);
+  font-weight:800;
+  color:var(--gold);
+  font-family:var(--mono);
+  line-height:1;
+}
+.hero-label { color:var(--text3); font-size:.8rem; letter-spacing:2px; text-transform:uppercase; margin-top:.5rem; font-family:var(--mono); }
+
+.stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:.75rem; margin-bottom:.5rem; }
+.stat-box {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:1rem;
+  text-align:center;
+}
+.stat-n { font-size:1.6rem; font-weight:800; color:var(--gold); font-family:var(--mono); }
+.stat-l { font-size:.7rem; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-top:.25rem; }
+
+/* AFFAIRS */
+.affairs-grid { display:grid; gap:.6rem; }
+.affair-card {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:.9rem 1.1rem;
+  transition:.15s;
+  cursor:default;
+}
+.affair-card:hover { border-color:var(--border2); background:var(--bg4); }
+.affair-top { display:flex; align-items:center; gap:.6rem; margin-bottom:.4rem; }
+.affair-tag {
+  font-size:.65rem;
+  font-weight:700;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  padding:.2rem .55rem;
+  border-radius:4px;
+  font-family:var(--mono);
+}
+.tag-nat { background:#0d1f0d; color:#22c55e; }
+.tag-int { background:#0d0d1f; color:#6699ff; }
+.tag-sci { background:#1a0d1a; color:#cc66ff; }
+.tag-spo { background:#1f0d0d; color:#ff6666; }
+.tag-eco { background:#1a1500; color:#FFD700; }
+.tag-env { background:#001a0d; color:#00cc88; }
+.tag-pol { background:#1a0d00; color:#ff9933; }
+.tag-hlt { background:#1a0000; color:#ff4444; }
+.tag-edu { background:#00001a; color:#4499ff; }
+.tag-def { background:#0d0d0d; color:#aaa; }
+.affair-title { font-size:.9rem; font-weight:600; color:var(--text); flex:1; line-height:1.3; }
+.affair-body { font-size:.82rem; color:var(--text2); line-height:1.6; }
+
+/* ---- GK QUIZ ---- */
+.quiz-topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;
+}
+.quiz-meta h2 { font-size:1.2rem; font-weight:700; }
+.quiz-meta p { font-size:.8rem; color:var(--text3); margin-top:.2rem; font-family:var(--mono); }
+.q-counter { font-family:var(--mono); font-size:.85rem; color:var(--text3); }
+.q-num { color:var(--gold); font-weight:700; }
+
+.q-card {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:1.5rem;
+  animation: fadeIn .3s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+.q-text { font-size:1rem; line-height:1.7; margin-bottom:1.25rem; font-weight:500; }
+.q-num-label { font-family:var(--mono); color:var(--text3); font-size:.8rem; margin-bottom:.5rem; }
+
+.opt {
+  display:block; width:100%;
+  background:#0a0a0a;
+  border:1px solid var(--border);
+  color:var(--text2);
+  padding:.75rem 1rem;
+  border-radius:8px;
+  text-align:left;
+  margin-bottom:.5rem;
+  cursor:pointer;
+  font-size:.9rem;
+  font-family:var(--font);
+  transition:.15s;
+  line-height:1.4;
+}
+.opt:hover:not(:disabled) { border-color:#333; color:var(--text); background:var(--bg4); }
+.opt.correct { border-color:var(--green); background:#0a1f10; color:var(--green); }
+.opt.wrong { border-color:var(--red); background:#1f0a0a; color:var(--red); }
+.opt.show-correct { border-color:var(--green); background:#0a1f10; color:var(--green); }
+.opt:disabled { cursor:default; }
+
+.opt-letter {
+  display:inline-block;
+  width:22px; height:22px;
+  border-radius:50%;
+  background:var(--border);
+  color:var(--text3);
+  font-size:.75rem;
+  font-weight:700;
+  text-align:center;
+  line-height:22px;
+  margin-right:.6rem;
+  font-family:var(--mono);
+  flex-shrink:0;
+}
+
+.explain {
+  background:#0a0a00;
+  border:1px solid #2a2a00;
+  border-left:3px solid var(--gold);
+  border-radius:0 10px 10px 0;
+  padding:1rem 1.25rem;
+  margin-top:1rem;
+  animation: fadeIn .3s ease;
+}
+.explain-head {
+  font-size:.85rem;
+  font-weight:700;
+  margin-bottom:.5rem;
+}
+.explain-head.win { color:var(--green); }
+.explain-head.lose { color:var(--red); }
+.explain-body { font-size:.85rem; color:#bbb; line-height:1.7; }
+
+.lemon-earned {
+  display:inline-flex; align-items:center; gap:.4rem;
+  background:#1a1a00;
+  border:1px solid #333300;
+  color:var(--gold);
+  font-size:.8rem;
+  font-weight:700;
+  padding:.3rem .8rem;
+  border-radius:20px;
+  margin-top:.75rem;
+  font-family:var(--mono);
+}
+
+.next-btn {
+  background:var(--gold);
+  color:#000;
+  border:none;
+  padding:.7rem 1.75rem;
+  border-radius:8px;
+  font-weight:800;
+  cursor:pointer;
+  margin-top:1rem;
+  font-size:.9rem;
+  font-family:var(--font);
+  letter-spacing:.5px;
+  transition:.15s;
+}
+.next-btn:hover { background:#ffc800; transform:translateY(-1px); }
+
+/* ---- TIPS ---- */
+.perf-card {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:1.5rem;
+  display:flex; align-items:center; gap:1.5rem;
+  margin-bottom:1.5rem;
+  flex-wrap:wrap;
+}
+.perf-big { font-size:3rem; font-weight:800; color:var(--gold); font-family:var(--mono); white-space:nowrap; }
+.perf-details { flex:1; min-width:160px; }
+.perf-row { display:flex; justify-content:space-between; font-size:.85rem; color:var(--text2); margin-bottom:.3rem; }
+.perf-row span:last-child { color:var(--text); font-weight:600; font-family:var(--mono); }
+
+.bar-wrap { margin-bottom:1rem; }
+.bar-label { display:flex; justify-content:space-between; font-size:.8rem; color:var(--text3); margin-bottom:.35rem; font-family:var(--mono); }
+.bar-track { background:var(--bg4); border-radius:4px; height:8px; overflow:hidden; }
+.bar-fill { background:var(--gold); height:100%; border-radius:4px; transition:width .8s cubic-bezier(.4,0,.2,1); }
+.bar-fill.green { background:var(--green); }
+
+.tips-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:.75rem; }
+.tip {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:1.1rem 1.25rem;
+  transition:.15s;
+}
+.tip:hover { border-color:var(--border2); }
+.tip-icon { font-size:1.4rem; margin-bottom:.5rem; }
+.tip h4 { font-size:.9rem; color:var(--gold); margin-bottom:.4rem; font-weight:600; }
+.tip p { font-size:.82rem; color:var(--text2); line-height:1.6; }
+
+/* ---- FOOTER ---- */
+.credit-footer {
+  text-align:center;
+  padding:2rem 1rem 1rem;
+  color:var(--text3);
+  font-size:.75rem;
+  font-family:var(--mono);
+  letter-spacing:1px;
+  border-top:1px solid var(--border);
+  margin-top:3rem;
+}
+.credit-footer span { color:var(--gold); }
+
+/* ---- RESPONSIVE ---- */
+@media(max-width:600px) {
+  nav { padding:0 .75rem; gap:.1rem; }
+  .nb { padding:.4rem .5rem; font-size:.78rem; }
+  .stats-row { grid-template-columns:1fr 1fr; }
+  .stats-row .stat-box:last-child { grid-column:span 2; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== ACCESS GATE ===== -->
+<div id="gate">
+  <div class="gate-logo">🍋 QUIZLIFY</div>
+  <div class="gate-tagline">Knowledge is Power · Lemons are Yours</div>
+  <div class="gate-box">
+    <label>Enter Access Code</label>
+    <input class="gate-input" id="codeInput" type="password" placeholder="··········" maxlength="20" autocomplete="off" />
+    <button class="gate-btn" onclick="checkCode()">UNLOCK</button>
+    <div class="gate-err" id="gateErr"></div>
+  </div>
+  <div class="gate-credit">Made by <span style="color:var(--gold)">Aradhya Srivastava</span></div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app">
+  <nav>
+    <div class="nav-logo"><span>🍋</span> Quizlify</div>
+    <button class="nb active" onclick="showPage('home',this)">Home</button>
+    <button class="nb" onclick="showPage('gk',this)">GK Quiz</button>
+    <button class="nb" onclick="showPage('tips',this)">Tips & Analysis</button>
+    <div class="lemon-pill" id="navLemon">🍋 0</div>
+  </nav>
+
+  <!-- ===== HOME ===== -->
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <span class="hero-emoji">🍋</span>
+      <div class="hero-num" id="homeLemon">0</div>
+      <div class="hero-label">Total Lemons Collected</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-n" id="sQuizzes">0</div><div class="stat-l">Quizzes Done</div></div>
+      <div class="stat-box"><div class="stat-n" id="sStreak">0🔥</div><div class="stat-l">Day Streak</div></div>
+      <div class="stat-box"><div class="stat-n" id="sCorrect">0</div><div class="stat-l">Correct Answers</div></div>
+    </div>
+
+    <div class="sec-title">Today's Current Affairs</div>
+    <div style="font-size:.75rem;color:var(--text3);font-family:var(--mono);margin-bottom:1rem;" id="affairsDate"></div>
+    <div class="affairs-grid" id="affairsGrid"></div>
+
+    <div class="credit-footer">Made by <span>Aradhya Srivastava</span></div>
+  </div>
+
+  <!-- ===== GK QUIZ ===== -->
+  <div class="page" id="page-gk">
+    <div class="quiz-topbar">
+      <div class="quiz-meta">
+        <h2>Daily GK Quiz</h2>
+        <p>Lemons: 20 questions = 100🍋 · 30 questions = 200🍋</p>
+      </div>
+      <div class="q-counter">Q <span class="q-num" id="qNum">1</span> / 1000</div>
+    </div>
+    <div id="quizArea"></div>
+  </div>
+
+  <!-- ===== TIPS ===== -->
+  <div class="page" id="page-tips">
+    <div class="sec-title">Performance Overview</div>
+    <div class="perf-card">
+      <div class="perf-big" id="tipLemon">0🍋</div>
+      <div class="perf-details">
+        <div class="perf-row"><span>Correct answers</span><span id="tipCorrect">0</span></div>
+        <div class="perf-row"><span>Wrong answers</span><span id="tipWrong">0</span></div>
+        <div class="perf-row"><span>Questions attempted</span><span id="tipTotal">0</span></div>
+        <div class="perf-row"><span>Quizzes completed</span><span id="tipQuizzes">0</span></div>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Accuracy</span><span id="accPct">0%</span></div>
+      <div class="bar-track"><div class="bar-fill" id="accBar" style="width:0%"></div></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Questions Attempted (of today's pool)</span><span id="attPct">0%</span></div>
+      <div class="bar-track"><div class="bar-fill green" id="attBar" style="width:0%"></div></div>
+    </div>
+
+    <div class="sec-title">Study Tips</div>
+    <div class="tips-grid">
+      <div class="tip"><div class="tip-icon">📰</div><h4>Read newspapers daily</h4><p>Spend 20–30 min on a quality newspaper each morning. Focus on national & international sections — high-value GK that appears frequently in quizzes.</p></div>
+      <div class="tip"><div class="tip-icon">📅</div><h4>Weekly current affairs revision</h4><p>Revisit the past 7 days of current affairs every Sunday. Repetition is key to retaining names, dates, and events accurately.</p></div>
+      <div class="tip"><div class="tip-icon">🍋</div><h4>Chase lemons every day</h4><p>Even 5 questions a day builds a habit. Consistent daily practice beats cramming. Your streak counter rewards consistency — protect it!</p></div>
+      <div class="tip"><div class="tip-icon">❌</div><h4>Learn from wrong answers</h4><p>When you get a question wrong, read the full explanation carefully. Wrong answers are your biggest learning opportunities — never skip the explanation.</p></div>
+      <div class="tip"><div class="tip-icon">🗺️</div><h4>Know your weak areas</h4><p>Below 60% accuracy? Focus on explanations. Above 80%? Push for speed and attempt more questions daily to maximise your lemons.</p></div>
+      <div class="tip"><div class="tip-icon">🔄</div><h4>Revise, don't just practice</h4><p>Understanding WHY an answer is correct is more valuable than just knowing what the answer is. Deep learning sticks longer.</p></div>
+      <div class="tip"><div class="tip-icon">⏰</div><h4>Set a daily quiz time</h4><p>Choose a fixed time each day — morning or evening. Habit stacking (quiz after breakfast, for example) dramatically improves consistency.</p></div>
+      <div class="tip"><div class="tip-icon">🏆</div><h4>Track your streak</h4><p>Your streak resets if you miss a day. Keep the chain going! Even answering just 2–3 questions keeps your streak alive and momentum strong.</p></div>
+    </div>
+
+    <div class="credit-footer">Made by <span>Aradhya Srivastava</span></div>
+  </div>
+</div>
+
+<script>
+const CODE = "DPSINDQUIZ";
+const SK = "quizlify_data_v2";
+function today() { return new Date().toISOString().slice(0,10); }
+function save(d) { try{localStorage.setItem(SK,JSON.stringify(d))}catch(e){} }
+function load() { try{const d=localStorage.getItem(SK);return d?JSON.parse(d):null}catch(e){return null} }
+
+let S = load() || {lemons:0,correct:0,wrong:0,quizzes:0,streak:0,lastDay:'',qIdx:0,qDay:''};
+if(S.qDay !== today()) { S.qIdx = 0; S.qDay = today(); save(S); }
+
+// ============================================================
+// CURRENT AFFAIRS — 50 items (rotate by month/day seed)
+// ============================================================
+const ALL_AFFAIRS = [
+  // National
+  {tag:'nat',title:'India GDP Growth Rate Revised Upward for FY2025-26',body:'The Ministry of Finance revised India\'s GDP growth forecast to 7.2% for the current fiscal year, citing strong performance in manufacturing and services sectors. Infrastructure spending remains a key driver.'},
+  {tag:'nat',title:'PM Modi Inaugurates New AIIMS Hospital in Eastern India',body:'Prime Minister inaugurated a new All India Institute of Medical Sciences in the eastern region, strengthening healthcare access for millions. The facility includes state-of-the-art oncology and cardiac care units.'},
+  {tag:'nat',title:'India Launches Digital Agriculture Mission',body:'The government unveiled a ₹2,817 crore Digital Agriculture Mission to create digital infrastructure for farmers, including AI-driven crop advisory services and real-time mandi price access via mobile apps.'},
+  {tag:'nat',title:'GST Collection Crosses ₹2 Lakh Crore for Second Consecutive Month',body:'India\'s GST revenue collection has crossed the ₹2 lakh crore mark for the second month in a row, reflecting strong economic activity and improved tax compliance across sectors.'},
+  {tag:'nat',title:'New National Education Policy Implementation Progress Report',body:'The Education Ministry released an implementation report showing 85% of universities have adopted the NEP 2020 framework. Multidisciplinary education and internship credits are being rolled out nationwide.'},
+  {tag:'nat',title:'India\'s Space Sector Opens Further to Private Investment',body:'ISRO signed MoUs with 12 private companies for satellite development and launch services. The commercial space sector is projected to generate $10 billion in revenue by 2030.'},
+  {tag:'nat',title:'Central Government Announces Revised Minimum Support Price',body:'The Cabinet Committee on Economic Affairs approved an increase in MSP for kharif crops, benefiting over 7 crore farmers. Paddy MSP increased by ₹117 per quintal over last year.'},
+  {tag:'nat',title:'India Becomes World\'s Third Largest Electricity Producer',body:'India has overtaken Russia to become the world\'s third largest electricity producer, with total installed capacity now exceeding 950 GW. Renewable energy accounts for over 45% of this capacity.'},
+  {tag:'nat',title:'Ayushman Bharat Scheme Coverage Extended',body:'The government expanded the Ayushman Bharat PM-JAY health insurance scheme to cover all citizens above 70 years of age, adding approximately 6 crore senior citizens to the coverage umbrella.'},
+  {tag:'nat',title:'New National Logistics Policy Targets Cost Reduction',body:'India launched an updated National Logistics Policy aiming to reduce logistics costs from 14% to 8% of GDP by 2030. Multi-modal transport corridors and PM GatiShakti are central to this goal.'},
+
+  // International
+  {tag:'int',title:'G20 Summit Focuses on AI Governance Framework',body:'World leaders at the G20 summit agreed on a preliminary framework for governing artificial intelligence development. Key issues included bias prevention, safety testing mandates, and cross-border data regulations.'},
+  {tag:'int',title:'UN Security Council Holds Emergency Session on Gaza Crisis',body:'The UN Security Council convened an emergency session to address the humanitarian crisis in Gaza. Calls for an immediate ceasefire and increased humanitarian access dominated the debate.'},
+  {tag:'int',title:'China\'s Economy Posts 4.8% Growth Amid Trade Tensions',body:'China reported 4.8% GDP growth for the latest quarter, slightly below government targets. Trade tensions with Western nations continue to weigh on export-oriented manufacturing sectors.'},
+  {tag:'int',title:'European Union Passes Landmark AI Act',body:'The EU\'s Artificial Intelligence Act came into full force, establishing the world\'s most comprehensive AI regulatory framework. High-risk AI systems in healthcare, education, and law enforcement face stringent compliance requirements.'},
+  {tag:'int',title:'US Federal Reserve Holds Interest Rates Steady',body:'The Federal Reserve kept its benchmark interest rate unchanged, citing a need to observe further inflation data before making cuts. Markets had widely anticipated the pause following recent mixed economic signals.'},
+  {tag:'int',title:'Russia-Ukraine Conflict: Peace Talks Resume in Istanbul',body:'Diplomats from Russia, Ukraine, and several mediating nations met in Istanbul for renewed ceasefire negotiations. Progress was described as cautious but constructive by the Turkish foreign ministry.'},
+  {tag:'int',title:'BRICS Nations Discuss Expanding Membership',body:'BRICS leaders held deliberations on expanding the bloc\'s membership, with over 30 countries reportedly interested in joining. Economic cooperation, de-dollarisation of trade, and development banking were key agenda items.'},
+  {tag:'int',title:'Bangladesh General Election Results Certified',body:'Election authorities certified the results of Bangladesh\'s general election. International observers noted improvements in electoral processes while also flagging concerns about press freedom and opposition participation.'},
+  {tag:'int',title:'WHO Declares End of Mpox Health Emergency',body:'The World Health Organization declared the end of the Mpox public health emergency, noting that global case counts have declined significantly following successful vaccination campaigns in affected regions.'},
+  {tag:'int',title:'Saudi Arabia and Iran Restore Full Diplomatic Relations',body:'Saudi Arabia and Iran have fully restored diplomatic relations and exchanged ambassadors, marking a significant shift in Middle Eastern geopolitics following Chinese-brokered talks last year.'},
+
+  // Science & Technology
+  {tag:'sci',title:'NASA\'s Artemis Programme Sets New Moon Mission Timeline',body:'NASA announced revised timelines for the Artemis programme, targeting 2026 for the first crewed lunar landing since 1972. The mission will include the first woman and first person of colour on the Moon.'},
+  {tag:'sci',title:'Scientists Discover New Earth-like Planet in Habitable Zone',body:'Astronomers using the James Webb Space Telescope confirmed a new exoplanet in its star\'s habitable zone, approximately 40 light-years away. Early spectroscopy suggests the presence of water vapour in its atmosphere.'},
+  {tag:'sci',title:'OpenAI Releases GPT-5 with Enhanced Reasoning',body:'OpenAI released its latest language model with significantly improved mathematical reasoning and scientific problem-solving capabilities. The model scored in the top 1% on standardised reasoning benchmarks.'},
+  {tag:'sci',title:'India\'s Chandrayaan-4 Mission Gets Cabinet Approval',body:'The Union Cabinet approved the Chandrayaan-4 lunar sample return mission with a budget of ₹2,104 crore. The mission will attempt to bring back 3kg of lunar soil to Earth, a first for India.'},
+  {tag:'sci',title:'Breakthrough in Nuclear Fusion: Net Energy Gain Repeated',body:'Scientists at a US national laboratory replicated and improved upon last year\'s nuclear fusion breakthrough, achieving a net energy gain ratio of 1.8, up from 1.5. Commercial fusion power remains decades away but progress is accelerating.'},
+  {tag:'sci',title:'World\'s Fastest Supercomputer Unveiled in Japan',body:'Japan unveiled the world\'s fastest supercomputer, capable of performing over 2 exaflops of calculations per second. It will be used primarily for climate modelling, drug discovery, and materials science.'},
+  {tag:'sci',title:'AI Drug Discovery Platform Identifies Novel Antibiotic',body:'A machine learning platform developed by researchers at MIT identified a new class of antibiotics effective against drug-resistant bacteria. Clinical trials are expected to begin within 18 months.'},
+  {tag:'sci',title:'India\'s Aditya-L1 Solar Mission Completes First Year',body:'ISRO\'s Aditya-L1 solar observation satellite successfully completed its first year at the L1 Lagrange point, transmitting crucial data about solar wind and coronal mass ejections that will improve space weather forecasting.'},
+  {tag:'sci',title:'Electric Vehicle Sales Cross 10% of Global Market Share',body:'Global electric vehicle sales exceeded 10% of total new car sales for the first time in history. China leads with 35% EV penetration, while India recorded its highest-ever EV sales growth of 49% year-on-year.'},
+  {tag:'sci',title:'Scientists Edit Gene Linked to Early-Onset Alzheimer\'s',body:'Researchers successfully used CRISPR gene editing in clinical trials to modify the APOE4 gene variant strongly associated with early-onset Alzheimer\'s disease, showing promising early results in halting cognitive decline.'},
+
+  // Sports
+  {tag:'spo',title:'India Wins ICC Champions Trophy 2025',body:'India defeated Australia in a thrilling final to win the ICC Champions Trophy 2025. Rohit Sharma led the team brilliantly throughout the tournament, with Jasprit Bumrah winning Player of the Tournament.'},
+  {tag:'spo',title:'Neeraj Chopra Sets New Javelin World Record',body:'Olympic champion Neeraj Chopra broke the javelin world record with a throw of 90.57 metres at the Diamond League meet. The achievement makes him the first Asian to hold a javelin world record.'},
+  {tag:'spo',title:'Indian Chess Team Wins World Team Championship',body:'India\'s chess team claimed the World Team Championship title, with D. Gukesh, R. Praggnanandhaa, and Arjun Erigaisi all performing at world-class levels throughout the event.'},
+  {tag:'spo',title:'FIFA World Cup 2026 Draw Completed',body:'The official draw for the 2026 FIFA World Cup, to be hosted across the USA, Canada, and Mexico, was completed. India drew Group E alongside Brazil, France, and Morocco in its historic first appearance.'},
+  {tag:'spo',title:'IPL 2025 Auction Sets New Player Price Records',body:'The IPL 2025 mega auction saw multiple records broken, with several players crossing the ₹20 crore mark. The total auction spend crossed ₹500 crore as franchises competed aggressively for top talent.'},
+  {tag:'spo',title:'Paris Paralympics 2024 India Medal Tally Exceeds Target',body:'India concluded the Paris Paralympics with its highest-ever medal haul, surpassing the government\'s target. Para-athletes in shooting, badminton, and athletics led the charge.'},
+  {tag:'spo',title:'Virat Kohli Announces Test Cricket Retirement',body:'Cricket legend Virat Kohli announced his retirement from Test cricket after a glittering 14-year career, finishing with 9,230 runs. He will continue playing ODIs and IPL for Mumbai Indians.'},
+  {tag:'spo',title:'Indian Women\'s Hockey Team Qualifies for World Cup Final',body:'The Indian women\'s hockey team reached the World Cup final for the first time, defeating Argentina in a penalty shootout in a historic semi-final encounter. They face the Netherlands in the final.'},
+
+  // Environment
+  {tag:'env',title:'India Exceeds 500 GW Renewable Energy Target Ahead of Schedule',body:'India achieved its 500 GW non-fossil fuel energy capacity target two years ahead of schedule, driven by record solar and wind energy installations. Solar capacity alone now exceeds 250 GW.'},
+  {tag:'env',title:'Arctic Sea Ice Reaches New Historical Low',body:'Arctic sea ice extent reached a new record low for the third consecutive year, according to NASA satellite data. Scientists warn this accelerates a feedback loop that will significantly impact global climate patterns.'},
+  {tag:'env',title:'COP30 Outcomes: New Carbon Reduction Pledges',body:'The COP30 climate conference resulted in 78 nations pledging more aggressive carbon reduction targets. India committed to achieving net-zero emissions by 2070 and reducing carbon intensity by 45% by 2030.'},
+  {tag:'env',title:'Great Barrier Reef Shows Signs of Recovery in Northern Sections',body:'Marine scientists reported unprecedented coral recovery in the northern sections of Australia\'s Great Barrier Reef, following two years of reduced ocean temperatures and improved water quality management.'},
+  {tag:'env',title:'Tiger Census Reveals 3,900 Tigers in Indian Forests',body:'India\'s latest tiger census confirmed a population of 3,900 tigers, up from 3,167 in 2022. India now hosts over 75% of the world\'s wild tiger population, a major conservation success story.'},
+
+  // Economy
+  {tag:'eco',title:'India\'s Foreign Exchange Reserves Cross $700 Billion',body:'India\'s foreign exchange reserves crossed the $700 billion mark for the first time, providing over 12 months of import cover. The RBI cited strong FDI inflows and robust services exports as key contributors.'},
+  {tag:'eco',title:'RBI Cuts Repo Rate to Boost Growth',body:'The Reserve Bank of India\'s Monetary Policy Committee cut the repo rate by 25 basis points to 6.25%, marking the second cut in the current easing cycle. The decision aims to boost credit growth and consumption.'},
+  {tag:'eco',title:'India\'s UPI Records 15 Billion Transactions in a Single Month',body:'India\'s Unified Payments Interface processed over 15 billion transactions in a single month, with a total value exceeding ₹20 lakh crore. UPI has now been adopted by 8 countries outside India.'},
+  {tag:'eco',title:'India Overtakes UK to Become World\'s Fifth Largest Stock Market',body:'The Bombay Stock Exchange\'s total market capitalisation surpassed that of the United Kingdom, making India the world\'s fifth largest equity market. Strong domestic retail investor participation has been a key driver.'},
+  {tag:'eco',title:'Startup India: 1 Lakh Registered Startups Milestone',body:'India crossed the milestone of 1 lakh DPIIT-recognised startups, the third highest in the world. The startup ecosystem spans 763 districts, reflecting deep geographic diversification beyond the metro cities.'},
+];
+
+// ============================================================
+// GK QUESTIONS POOL (40 questions — expandable)
+// ============================================================
+const GK = [
+  {q:"Who is the author of 'Discovery of India'?",o:["Jawaharlal Nehru","Rabindranath Tagore","Mahatma Gandhi","B.R. Ambedkar"],a:0,e:"Jawaharlal Nehru wrote 'The Discovery of India' while imprisoned at Ahmednagar Fort (1944). It explores India's history from ancient civilisations to the independence movement, reflecting Nehru's vision for a modern, secular India."},
+  {q:"Which planet is closest to the Sun?",o:["Venus","Earth","Mars","Mercury"],a:3,e:"Mercury is the innermost planet, orbiting the Sun at an average distance of just 57.9 million km. Despite being closest to the Sun, Venus is hotter due to its thick CO₂ atmosphere creating a runaway greenhouse effect."},
+  {q:"Who invented the telephone?",o:["Thomas Edison","Nikola Tesla","Alexander Graham Bell","Guglielmo Marconi"],a:2,e:"Alexander Graham Bell patented the first practical telephone in 1876. He famously demonstrated it by saying 'Mr. Watson, come here — I want to see you.' Bell later co-founded what became AT&T."},
+  {q:"Which is the longest river in the world?",o:["Amazon","Yangtze","Mississippi","Nile"],a:3,e:"The Nile flows approximately 6,650 km through northeastern Africa. While some studies suggest the Amazon may be slightly longer with certain tributaries included, the Nile is traditionally cited as the longest river."},
+  {q:"Who wrote the Indian national anthem 'Jana Gana Mana'?",o:["Bankim Chandra Chattopadhyay","Sarojini Naidu","Rabindranath Tagore","Subramanya Bharathi"],a:2,e:"Rabindranath Tagore composed Jana Gana Mana. It was first sung on December 27, 1911, and officially adopted as India's national anthem on January 24, 1950, two days before the republic was proclaimed."},
+  {q:"What is the chemical symbol for gold?",o:["Go","Gd","Ag","Au"],a:3,e:"Gold's symbol Au comes from the Latin word 'Aurum.' Gold has been prized throughout human history for its rarity, lustre, and resistance to corrosion. It is also an excellent conductor of electricity."},
+  {q:"Who is known as the Father of the Indian Constitution?",o:["Jawaharlal Nehru","Mahatma Gandhi","Sardar Patel","B.R. Ambedkar"],a:3,e:"Dr. B.R. Ambedkar chaired the Drafting Committee and spent three years (1947–1949) crafting the Indian Constitution — the world's longest written constitution with 395 articles and 12 schedules at adoption."},
+  {q:"What is the tallest mountain in the world?",o:["K2","Kangchenjunga","Lhotse","Mount Everest"],a:3,e:"Mount Everest stands at 8,848.86 m above sea level. It was first summited by Edmund Hillary and Tenzing Norgay on May 29, 1953. The mountain lies on the Nepal-Tibet border in the Himalayas."},
+  {q:"Who painted the Mona Lisa?",o:["Michelangelo","Raphael","Leonardo da Vinci","Rembrandt"],a:2,e:"Leonardo da Vinci painted the Mona Lisa between 1503 and 1519. Housed in the Louvre, Paris, it is the world's most famous painting, renowned for the subject's enigmatic smile and Leonardo's sfumato technique."},
+  {q:"Which gas do plants absorb during photosynthesis?",o:["Oxygen","Nitrogen","Carbon Dioxide","Hydrogen"],a:2,e:"Plants absorb CO₂ through stomata. Using sunlight and chlorophyll, they convert CO₂ and water into glucose via the Calvin cycle, releasing oxygen as a byproduct — the foundation of life on Earth."},
+  {q:"Who was the first person to walk on the Moon?",o:["Buzz Aldrin","Yuri Gagarin","Neil Armstrong","John Glenn"],a:2,e:"Neil Armstrong stepped onto the Moon on July 20, 1969, during Apollo 11. His words: 'That's one small step for man, one giant leap for mankind.' Buzz Aldrin joined him shortly after. They spent 2.5 hours on the surface."},
+  {q:"What is the national animal of India?",o:["Elephant","Lion","Tiger","Leopard"],a:2,e:"The Bengal Tiger (Panthera tigris tigris) was declared India's national animal in 1973, the same year Project Tiger was launched to halt its decline. India now hosts over 75% of the world's wild tiger population."},
+  {q:"Which country has the largest land area in the world?",o:["China","Canada","USA","Russia"],a:3,e:"Russia is the world's largest country by land area at 17.1 million km² — covering 11% of Earth's total land mass and spanning 11 time zones across Europe and Asia."},
+  {q:"What is the speed of light in vacuum?",o:["3×10⁸ m/s","3×10⁶ m/s","3×10¹⁰ m/s","3×10⁴ m/s"],a:0,e:"Light travels at 299,792,458 m/s (≈3×10⁸ m/s) in vacuum. This constant (c) is fundamental to physics — Einstein's E=mc² is built around it. Nothing with mass can reach this speed."},
+  {q:"Which element has the atomic number 1?",o:["Helium","Carbon","Hydrogen","Oxygen"],a:2,e:"Hydrogen (H) has one proton, making it the lightest and most abundant element in the universe. It makes up about 75% of all normal matter by mass and is the primary fuel source for stars including our Sun."},
+  {q:"How many bones are in the adult human body?",o:["206","186","256","196"],a:0,e:"Adults have 206 bones. Babies are born with ~270–300 bones; many fuse during childhood. The smallest bone is the stapes (ear), the largest is the femur (thigh bone)."},
+  {q:"Who proposed the theory of evolution by natural selection?",o:["Gregor Mendel","Isaac Newton","Charles Darwin","Albert Einstein"],a:2,e:"Charles Darwin published his theory in 'On the Origin of Species' in 1859. Natural selection explains how organisms with favourable traits survive and reproduce more, driving species change over generations."},
+  {q:"What is the capital of Japan?",o:["Osaka","Kyoto","Hiroshima","Tokyo"],a:3,e:"Tokyo (formerly Edo) became Japan's capital in 1869 when Emperor Meiji moved the imperial seat there. With over 37 million people in the greater metropolitan area, it is the world's most populous city."},
+  {q:"Which is the largest planet in our solar system?",o:["Saturn","Uranus","Neptune","Jupiter"],a:3,e:"Jupiter has a mass 318 times that of Earth and could fit all other solar system planets inside it. Its Great Red Spot is a storm system larger than Earth that has persisted for over 350 years."},
+  {q:"Who discovered penicillin?",o:["Marie Curie","Louis Pasteur","Alexander Fleming","Robert Koch"],a:2,e:"Alexander Fleming discovered penicillin in 1928 after noticing mould (Penicillium notatum) was killing bacteria in a petri dish. Howard Florey and Ernst Chain later developed it into a usable antibiotic, together winning the 1945 Nobel Prize in Medicine."},
+  {q:"What does DNA stand for?",o:["Deoxyribonucleic Acid","Dynamic Nucleic Arrangement","Dual Nitrogen Atom","Deoxynuclear Assembly"],a:0,e:"DNA (Deoxyribonucleic Acid) carries the genetic blueprint for all known living organisms. Its double helix structure was described by Watson and Crick in 1953, based on Rosalind Franklin's X-ray diffraction work."},
+  {q:"Which festival is known as the Festival of Lights in India?",o:["Holi","Eid","Diwali","Navratri"],a:2,e:"Diwali (Deepavali) symbolises the triumph of light over darkness and knowledge over ignorance. Celebrated over five days in autumn, it involves lighting diyas, fireworks, sweets, and prayers to Goddess Lakshmi."},
+  {q:"What is the hardest natural substance on Earth?",o:["Gold","Iron","Quartz","Diamond"],a:3,e:"Diamond scores 10 on the Mohs hardness scale — the maximum. It is pure carbon atoms in a cubic crystal structure. Industrial diamonds are used in cutting, drilling, and grinding tools."},
+  {q:"Who gave the 'I Have a Dream' speech?",o:["Barack Obama","Nelson Mandela","Malcolm X","Martin Luther King Jr."],a:3,e:"MLK Jr. delivered this iconic speech on August 28, 1963, during the March on Washington for Jobs and Freedom. He described his vision of racial equality and became the defining voice of the American civil rights movement."},
+  {q:"Which country is known as the Land of the Rising Sun?",o:["China","South Korea","Thailand","Japan"],a:3,e:"Japan is called Nihon/Nippon, meaning 'origin of the sun', as it lies to the east of the Asian mainland where the sun appears to rise. The Hinomaru flag literally depicts the rising red sun."},
+  {q:"What is the boiling point of water at sea level?",o:["90°C","80°C","110°C","100°C"],a:3,e:"Water boils at 100°C (212°F) at standard atmospheric pressure (1 atm). At higher altitudes, lower atmospheric pressure means water boils at lower temperatures — that's why cooking takes longer in mountains."},
+  {q:"Who invented the light bulb?",o:["Nikola Tesla","Albert Einstein","Thomas Edison","Benjamin Franklin"],a:2,e:"Thomas Edison developed the first commercially practical incandescent light bulb in 1879 using a carbonised bamboo filament lasting 1200+ hours. He also created the first electrical distribution system to power homes."},
+  {q:"What is India's largest state by area?",o:["Maharashtra","Uttar Pradesh","Madhya Pradesh","Rajasthan"],a:3,e:"Rajasthan is India's largest state by area at 342,239 km², covering about 10.4% of India's total area. It is famous for the Thar Desert, historic forts, and palaces. Its capital is Jaipur, the 'Pink City'."},
+  {q:"Which animal is the fastest on land?",o:["Lion","Horse","Cheetah","Leopard"],a:2,e:"The cheetah can reach speeds up to 120 km/h in short bursts of 400–500 metres. Its lightweight frame, enlarged heart, flexible spine, and semi-retractable claws make it a specialised speed hunter."},
+  {q:"What is the currency of Japan?",o:["Won","Renminbi","Ringgit","Yen"],a:3,e:"The Japanese Yen (¥, JPY) is Japan's currency and the third most traded currency in the foreign exchange market, after the US Dollar and Euro. The Bank of Japan issues the yen."},
+  {q:"Who built the Taj Mahal?",o:["Akbar","Jahangir","Aurangzeb","Shah Jahan"],a:3,e:"Mughal Emperor Shah Jahan built the Taj Mahal (1632–1653) as a mausoleum for his beloved wife Mumtaz Mahal who died in childbirth. Over 20,000 artisans worked on it. It is a UNESCO World Heritage Site."},
+  {q:"What is the largest organ of the human body?",o:["Liver","Brain","Lungs","Skin"],a:3,e:"Skin is the body's largest organ, covering an average of 2 m² and weighing about 3–4 kg. It serves as a protective barrier, regulates temperature, and contains sensory receptors for touch, pressure, and pain."},
+  {q:"Which planet is known as the Red Planet?",o:["Jupiter","Saturn","Mars","Venus"],a:2,e:"Mars appears red because its surface soil contains iron oxide (rust). Mars has the largest volcano in the solar system (Olympus Mons at 22 km high) and is the primary target for human exploration missions."},
+  {q:"Who was India's first Prime Minister?",o:["Sardar Patel","B.R. Ambedkar","Lal Bahadur Shastri","Jawaharlal Nehru"],a:3,e:"Jawaharlal Nehru served as India's first Prime Minister from August 15, 1947, until his death on May 27, 1964 — the longest-serving Indian PM. He is remembered for Non-Alignment policy and establishing IITs and IIMs."},
+  {q:"In which year did India gain independence?",o:["1945","1950","1947","1949"],a:2,e:"India gained independence from British rule on August 15, 1947. The Indian Independence Act was passed by the British Parliament on July 18, 1947, and India was partitioned into India and Pakistan simultaneously."},
+  {q:"What is the chemical formula of table salt?",o:["NaOH","KCl","HCl","NaCl"],a:3,e:"Table salt is sodium chloride (NaCl), formed by ionic bonding between sodium (Na⁺) and chloride (Cl⁻) ions. It is essential for human nerve and muscle function and has been used for food preservation for thousands of years."},
+  {q:"Which river is known as the 'Ganga of the South'?",o:["Mahanadi","Tapti","Krishna","Godavari"],a:3,e:"The Godavari River is called the 'Ganga of the South' or Dakshin Ganga. Originating in Maharashtra's Nashik district, it is the longest river in peninsular India, flowing 1,465 km to the Bay of Bengal."},
+  {q:"What does CPU stand for?",o:["Central Processing Unit","Computer Power Unit","Central Power Upgrade","Core Processing Utility"],a:0,e:"CPU (Central Processing Unit) is the primary component of a computer that executes instructions. Called the 'brain' of the computer, it performs billions of arithmetic and logical operations per second."},
+  {q:"Who wrote 'Wings of Fire'?",o:["Narendra Modi","Amartya Sen","Vikram Sarabhai","A.P.J. Abdul Kalam"],a:3,e:"Dr. A.P.J. Abdul Kalam wrote 'Wings of Fire' (1999), his autobiography describing his life from a humble background in Rameswaram to becoming India's 'Missile Man' and later the 11th President of India."},
+  {q:"Which gas makes up most of Earth's atmosphere?",o:["Oxygen","Carbon Dioxide","Argon","Nitrogen"],a:3,e:"Nitrogen makes up about 78% of Earth's atmosphere, followed by oxygen (21%), argon (0.93%), and CO₂ (0.04%). Nitrogen is relatively inert and is crucial for making proteins and DNA in living organisms."},
+];
+
+// Seed-shuffle for today
+function getShuffled(arr) {
+  const t = today();
+  let seed = 0;
+  for(let i=0;i<t.length;i++) seed+=t.charCodeAt(i)*31;
+  const s=[...arr];
+  for(let i=s.length-1;i>0;i--){seed=(seed*1664525+1013904223)&0xffffffff;const j=Math.abs(seed)%(i+1);[s[i],s[j]]=[s[j],s[i]];}
+  return s;
+}
+
+// Get 50 affairs for today
+function getAffairs() {
+  return getShuffled(ALL_AFFAIRS).slice(0,50);
+}
+
+const todayGK = getShuffled(GK);
+let answered = false;
+let currentQ = null;
+
+// ---- UI UPDATES ----
+function refreshUI() {
+  document.getElementById('navLemon').textContent='🍋 '+S.lemons;
+  document.getElementById('homeLemon').textContent=S.lemons;
+  document.getElementById('sQuizzes').textContent=S.quizzes;
+  document.getElementById('sStreak').textContent=S.streak+'🔥';
+  document.getElementById('sCorrect').textContent=S.correct;
+  document.getElementById('tipLemon').textContent=S.lemons+'🍋';
+  document.getElementById('tipCorrect').textContent=S.correct;
+  document.getElementById('tipWrong').textContent=S.wrong;
+  document.getElementById('tipTotal').textContent=S.correct+S.wrong;
+  document.getElementById('tipQuizzes').textContent=S.quizzes;
+  const total=S.correct+S.wrong;
+  const acc=total>0?Math.round(S.correct/total*100):0;
+  const att=Math.min(Math.round(total/GK.length*100),100);
+  document.getElementById('accPct').textContent=acc+'%';
+  document.getElementById('accBar').style.width=acc+'%';
+  document.getElementById('attPct').textContent=att+'%';
+  document.getElementById('attBar').style.width=att+'%';
+}
+
+// ---- AFFAIRS ----
+function renderAffairs() {
+  const d=new Date();
+  document.getElementById('affairsDate').textContent=
+    d.toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const tagClass={nat:'tag-nat',int:'tag-int',sci:'tag-sci',spo:'tag-spo',eco:'tag-eco',env:'tag-env',pol:'tag-pol',hlt:'tag-hlt',edu:'tag-edu',def:'tag-def'};
+  const tagLabel={nat:'National',int:'International',sci:'Science & Tech',spo:'Sports',eco:'Economy',env:'Environment',pol:'Politics',hlt:'Health',edu:'Education',def:'General'};
+  const affairs=getAffairs();
+  document.getElementById('affairsGrid').innerHTML=affairs.map(a=>`
+    <div class="affair-card">
+      <div class="affair-top">
+        <span class="affair-tag ${tagClass[a.tag]||'tag-def'}">${tagLabel[a.tag]||'General'}</span>
+        <span class="affair-title">${a.title}</span>
+      </div>
+      <div class="affair-body">${a.body}</div>
+    </div>`).join('');
+}
+
+// ---- QUIZ ----
+function renderQ() {
+  const idx = S.qIdx % todayGK.length;
+  currentQ = todayGK[idx];
+  answered = false;
+  document.getElementById('qNum').textContent=S.qIdx+1;
+  const letters=['A','B','C','D'];
+  document.getElementById('quizArea').innerHTML=`
+    <div class="q-card">
+      <div class="q-num-label">Question ${S.qIdx+1}</div>
+      <div class="q-text">${currentQ.q}</div>
+      ${currentQ.o.map((o,i)=>`
+        <button class="opt" onclick="ansQ(${i})">
+          <span class="opt-letter">${letters[i]}</span>${o}
+        </button>`).join('')}
+      <div id="explainBox"></div>
+    </div>`;
+}
+
+function ansQ(chosen) {
+  if(answered) return;
+  answered=true;
+  const correct=currentQ.a;
+  const isRight=chosen===correct;
+  document.querySelectorAll('.opt').forEach((b,i)=>{
+    b.disabled=true;
+    if(i===correct) b.classList.add('correct');
+    if(i===chosen&&!isRight) b.classList.add('wrong');
+  });
+  if(isRight){S.correct++;S.lemons+=5;}else{S.wrong++;S.lemons+=5;}
+  S.quizzes=Math.floor((S.correct+S.wrong)/20);
+  save(S); refreshUI();
+  document.getElementById('explainBox').innerHTML=`
+    <div class="explain">
+      <div class="explain-head ${isRight?'win':'lose'}">${isRight?'✅ Correct!':'❌ Incorrect — Correct answer: '+currentQ.o[correct]}</div>
+      <div class="explain-body">${currentQ.e}</div>
+    </div>
+    <div class="lemon-earned">+5 🍋 Lemons Earned</div>
+    <br><button class="next-btn" onclick="nextQ()">Next Question →</button>`;
+}
+
+function nextQ(){S.qIdx++;save(S);renderQ();}
+
+// ---- PAGES ----
+function showPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(name==='gk')renderQ();
+  refreshUI();
+}
+
+// ---- GATE ----
+function checkCode(){
+  const v=document.getElementById('codeInput').value.trim().toUpperCase();
+  if(v===CODE){
+    document.getElementById('gate').style.display='none';
+    document.getElementById('app').style.display='block';
+    const t=today();
+    if(S.lastDay!==t){
+      const yd=new Date();yd.setDate(yd.getDate()-1);
+      const yk=yd.toISOString().slice(0,10);
+      S.streak=(S.lastDay===yk)?S.streak+1:1;
+      S.lastDay=t;save(S);
+    }
+    renderAffairs();refreshUI();
+  } else {
+    document.getElementById('gateErr').textContent='❌ Invalid code. Please try again.';
+    document.getElementById('codeInput').value='';
+  }
+}
+document.getElementById('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')checkCode();});
+</script>
+</body>
+</html>
